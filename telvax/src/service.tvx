@@ -1,0 +1,42 @@
+# The service of src/services/iris_service.py, in place of BentoML: POST /classify with `input_series`, rows of four
+# measures (one flower if left out: [[5.2, 2.3, 5.0, 0.7]]), and the class of each row.
+#   telvax serve src/service.tvx --port 3000           (MODEL_FILE, default models/iris_svc.tvxmodel)
+from std.http import Status
+from config import MODEL_TYPE, model_file
+from models import IrisModel, create_model
+from classifier import IrisClassifier
+
+serve:
+    on_start: [load_default_model]
+
+let CLASSIFIER: List[IrisClassifier] = []
+
+fn load_default_model() -> Result[(), Text]:
+    let model = create_model(MODEL_TYPE)?
+    model.load(model_file())?
+    CLASSIFIER.push(IrisClassifier(model: model))
+    Ok(())
+
+let DEFAULT_INPUT: List[List[Float]] = [[5.2, 2.3, 5.0, 0.7]]
+
+type ClassifyRequest:
+    # Left out, it is DEFAULT_INPUT, as the default of the Python API.
+    input_series: List[List[Float]]?
+
+@endpoint(POST, "/classify")
+fn classify(request: ClassifyRequest) -> Result[List[Int], Status]:
+    let rows = request.input_series.unwrap_or(DEFAULT_INPUT)
+    # Shape((-1, 4)): every row has four measures.
+    if not rows.all(r => r.len() == 4):
+        return Err(Status.Unprocessable("each row of input_series must have 4 measures"))
+    match CLASSIFIER.get(0).unwrap().classify(rows):
+        case Ok(classes):
+            Ok(classes)
+        case Err(e):
+            Err(Status.Internal(e))
+
+@endpoint(GET, "/readyz")
+fn ready() -> Result[Text, Text]:
+    if CLASSIFIER.is_empty():
+        return Err("the model is not loaded")
+    Ok("ready")

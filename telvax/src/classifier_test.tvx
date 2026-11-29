@@ -1,0 +1,10 @@
+from data import load_iris_data
+from models import new_iris_model
+from classifier import IrisClassifier
+
+fn test_classify_uses_injected_model():
+    let (x, y) = load_iris_data("data/iris.csv").unwrap()
+    let m = new_iris_model()
+    m.train(x, y).unwrap()
+    let result = IrisClassifier(model: m).classify([[5.2, 2.3, 5.0, 0.7]]).unwrap()
+    assert_eq(result, [1])

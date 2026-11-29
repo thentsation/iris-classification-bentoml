@@ -1,0 +1,20 @@
+# src/data/: the iris data (scikit-learn's load_iris, in data/iris.csv) and the preprocessing of an input, which leaves
+# it as it is.
+
+type Flower:
+    sepal_length: Float
+    sepal_width: Float
+    petal_length: Float
+    petal_width: Float
+    target: Int
+
+# DataLoader.load_iris_data: the measures and the class of each flower.
+fn load_iris_data(path: Text) -> Result[(List[List[Float]], List[Int]), Text]:
+    let t: Table[Flower] = std.table.read_csv(path)
+    if t.len() == 0:
+        return Err(f"{path} contains no rows")
+    Ok((t.to_rows() |> std.iter.map(f => [f.sepal_length, f.sepal_width, f.petal_length, f.petal_width]), t.to_rows() |> std.iter.map(f => f.target)))
+
+# DataPreprocessor.preprocess_input.
+fn preprocess_input(data: List[List[Float]]) -> List[List[Float]]:
+    data

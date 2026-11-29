@@ -1,0 +1,5 @@
+from main import train_and_save_model
+
+fn test_train_and_save_model_writes_the_model():
+    assert_eq(train_and_save_model("data/iris.csv", "models/test/main.tvxmodel"), Ok("models/test/main.tvxmodel"))
+    assert(std.fs.exists("models/test/main.tvxmodel"))

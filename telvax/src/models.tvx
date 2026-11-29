@@ -1,0 +1,55 @@
+# src/models/: what a model does (ModelInterface), the iris model (SVC with scikit-learn's defaults, from `learn`), and
+# the factory that makes one from its name.
+from learn.kernel_svm import SVC, fit_kernel_svc, predict_kernel_svc, svc_options
+
+trait ModelInterface:
+    fn train(self, x: List[List[Float]], y: List[Int]) -> Result[(), Text]: ...
+    fn predict(self, x: List[List[Float]]) -> Result[List[Int], Text]: ...
+    fn save(self, path: Text) -> Result[(), Text]: ...
+    fn load(self, path: Text) -> Result[(), Text]: ...
+
+# The fitted SVC, once trained or loaded (a list of at most one, as the model is set after it is made).
+type IrisModel(ModelInterface):
+    fitted: List[SVC]
+
+    fn train(self, x: List[List[Float]], y: List[Int]) -> Result[(), Text]:
+        let m = fit_kernel_svc(x, y |> std.iter.map(c => f"{c}"), svc_options())?
+        replace(self.fitted, m)
+        Ok(())
+
+    fn predict(self, x: List[List[Float]]) -> Result[List[Int], Text]:
+        if self.fitted.is_empty():
+            return Err("the model is not trained or loaded")
+        let labels = predict_kernel_svc(self.fitted.get(0).unwrap(), x)
+        Ok(labels |> std.iter.map(c => c.to_int().unwrap_or(-1)))
+
+    fn save(self, path: Text) -> Result[(), Text]:
+        if self.fitted.is_empty():
+            return Err("the model is not trained")
+        match std.path.parent(path):
+            case Some(dir):
+                if not dir.is_empty():
+                    std.fs.create_dir(dir)?
+            case None:
+                pass
+        std.model.save(self.fitted.get(0).unwrap(), path)
+
+    fn load(self, path: Text) -> Result[(), Text]:
+        let m: SVC = std.model.load(path)?
+        replace(self.fitted, m)
+        Ok(())
+
+# The fitted model in place of the one before.
+fn replace(fitted: List[SVC], m: SVC):
+    while not fitted.is_empty():
+        fitted.pop()
+    fitted.push(m)
+
+fn new_iris_model() -> IrisModel:
+    IrisModel(fitted: [])
+
+# ModelFactory.create_model: the model for a type name, whatever its case.
+fn create_model(model_type: Text) -> Result[IrisModel, Text]:
+    if std.text.lowercase(model_type) == "iris":
+        return Ok(new_iris_model())
+    Err(f"Unknown model type: {model_type}")

@@ -1,0 +1,31 @@
+from data import load_iris_data
+from models import create_model, new_iris_model
+
+# The predictions of scikit-learn's SVC() trained on the 150 flowers, for the same flowers (python: svm.SVC().fit(X, y)).
+let SKLEARN = "000000000000000000000000000000000000000000000000001111111111111111111111111112111112111111111111111122222212222222222222222222222222222222122222222222"
+
+fn test_creates_iris_model_case_insensitive():
+    assert(create_model("iris").is_ok())
+    assert(create_model("IRIS").is_ok())
+
+fn test_unknown_model_type_raises():
+    assert_eq(create_model("unknown").is_err(), True)
+
+fn test_the_svc_predicts_as_scikit_learn_on_every_flower():
+    let (x, y) = load_iris_data("data/iris.csv").unwrap()
+    let m = new_iris_model()
+    m.train(x, y).unwrap()
+    let p = m.predict(x).unwrap()
+    assert_eq(std.text.join(p |> std.iter.map(c => f"{c}"), ""), SKLEARN)
+
+fn test_a_model_saved_and_loaded_predicts_the_same():
+    let (x, y) = load_iris_data("data/iris.csv").unwrap()
+    let m = new_iris_model()
+    m.train(x, y).unwrap()
+    m.save("models/test/iris.tvxmodel").unwrap()
+    let loaded = new_iris_model()
+    loaded.load("models/test/iris.tvxmodel").unwrap()
+    assert_eq(loaded.predict(x), m.predict(x))
+
+fn test_an_untrained_model_does_not_predict():
+    assert(new_iris_model().predict([[1.0, 2.0, 3.0, 4.0]]).is_err())

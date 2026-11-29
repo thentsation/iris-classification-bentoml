@@ -1,0 +1,31 @@
+# syntax=docker/dockerfile:1
+# The Telvax version of docker/Dockerfile: the model is trained while the image is built, then the service is one
+# binary in a distroless image, with the model next to it (in place of the BentoML store).
+#   docker build -f docker/telvax.Dockerfile -t iris-classification-telvax .
+#   docker build -f docker/telvax.Dockerfile --target test .                   (the tests, for CI)
+# Until the packages are in the registry (telvax/telvax#390), a registry made from their repositories can be put in
+# telvax/.registry and named with --build-arg TVPM_REGISTRY=/app/.registry.
+
+ARG TELVAX_IMAGE=ghcr.io/telvax/telvax:latest
+FROM ${TELVAX_IMAGE} AS builder
+ARG TVPM_REGISTRY=https://telvax.github.io/registry
+ENV TVPM_REGISTRY=${TVPM_REGISTRY}
+WORKDIR /app
+COPY telvax/ .
+RUN tvpm install
+RUN tvpm run main --path /out/models/iris_svc.tvxmodel
+RUN telvax build --serve src/service.tvx -o /out/service
+
+FROM builder AS test
+RUN for f in src/*_test.tvx; do telvax test "$f" || exit 1; done
+
+FROM gcr.io/distroless/cc-debian12:nonroot
+ARG APP_VERSION=0.0.0-dev
+ENV APP_VERSION=${APP_VERSION}
+COPY --from=builder /out/service /service
+COPY --from=builder /out/models /models
+ENV PORT=3000 MODEL_FILE=/models/iris_svc.tvxmodel
+EXPOSE 3000
+HEALTHCHECK --interval=10s --timeout=4s --start-period=10s CMD ["/service", "--healthcheck", "/readyz"]
+USER 65532:65532
+ENTRYPOINT ["/service"]

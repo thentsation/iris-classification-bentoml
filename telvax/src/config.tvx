@@ -1,0 +1,7 @@
+# src/config/config.py.
+let MODEL_PATH = "models"
+let MODEL_TYPE = "iris"
+
+# Where the trained model is saved and where the service reads it (the BentoML store's iris_sklearn:latest).
+fn model_file() -> Text:
+    std.env.get("MODEL_FILE").unwrap_or(f"{MODEL_PATH}/{MODEL_TYPE}_svc.tvxmodel")

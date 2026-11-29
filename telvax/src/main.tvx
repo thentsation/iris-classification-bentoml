@@ -1,0 +1,17 @@
+# src/main.py: trains the iris model on every flower and saves it where the service reads it.
+#   tvpm run main
+from config import MODEL_TYPE, model_file
+from data import load_iris_data, preprocess_input
+from models import create_model
+
+fn train_and_save_model(data: Text, path: Text) -> Result[Text, Text]:
+    let model = create_model(MODEL_TYPE)?
+    let (x, y) = load_iris_data(data)?
+    model.train(preprocess_input(x), y)?
+    model.save(path)?
+    Ok(path)
+
+# `path` empty is MODEL_FILE, or models/iris_svc.tvxmodel.
+fn main(data: Text = "data/iris.csv", path: Text = "") -> Result[Text, Text]:
+    let saved = train_and_save_model(data, model_file() if path.is_empty() else path)?
+    Ok(f"Model saved: {saved}")

@@ -1,0 +1,9 @@
+# src/services/iris_service.py, the part without the service: a classifier over any model, given to it, so it is
+# tested without a server.
+from models import IrisModel
+
+type IrisClassifier:
+    model: IrisModel
+
+    fn classify(self, input_data: List[List[Float]]) -> Result[List[Int], Text]:
+        self.model.predict(input_data)

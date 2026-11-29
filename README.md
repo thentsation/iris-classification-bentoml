@@ -54,6 +54,24 @@ make typecheck    # mypy
 
 CI runs ruff, pytest (coverage gate), mypy and pip-audit on every push/PR, plus a scheduled daily run. Docker images are built, scanned with Trivy, and published to GHCR on `main`. Dependabot keeps pip, the Docker base image, and GitHub Actions up to date, with patch/minor bumps auto-merged. Releases are tagged automatically with [python-semantic-release](https://python-semantic-release.readthedocs.io/).
 
+## Telvax version
+
+`telvax/` has this project written in [Telvax](https://github.com/telvax/telvax), with the same layers:
+* `ModelInterface` is a trait, `IrisModel` implements it with SVC (scikit-learn's defaults, from the
+  [`learn`](https://github.com/telvax/learn) package), and `create_model` is the factory;
+* `IrisClassifier` takes its model, so it is tested without the service;
+* the service, in place of BentoML: `POST /classify` with `input_series` (rows of four measures; one flower,
+  `[[5.2, 2.3, 5.0, 0.7]]`, when left out) and the class of each row, a 422 for a row of another size, and `GET /readyz`.
+  The model is saved with `std.model` in place of `joblib` and the BentoML store.
+
+The SVC predicts **exactly as scikit-learn's `SVC()`** on all 150 flowers (`src/models_test.tvx` checks it).
+
+```sh
+cd telvax
+tvpm run main                              # train on data/iris.csv (scikit-learn's load_iris), save models/iris_svc.tvxmodel
+telvax serve src/service.tvx --port 3000   # POST /classify, GET /readyz
+```
+
 ## SOLID principles applied
 
 1. **SRP** — data loading, preprocessing, model, and the HTTP layer are all separate classes.
